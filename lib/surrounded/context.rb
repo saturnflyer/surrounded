@@ -143,9 +143,11 @@ module Surrounded
       end
 
       def map_role_collection(role, mod_name, collection)
+        return unless collection.respond_to?(:each_with_index)
+
         singular_role_name = singularize_name(role)
         singular_behavior_name = singularize_name(role_behavior_name(role))
-        if collection.respond_to?(:each_with_index) && role_const_defined?(singular_behavior_name)
+        if role_const_defined?(singular_behavior_name)
           collection.each_with_index do |item, index|
             map_role(:"#{singular_role_name}_#{index + 1}", singular_behavior_name, item)
           end
@@ -257,7 +259,7 @@ module Surrounded
       end
 
       def role_behavior_name(role)
-        RoleName.new(role)
+        self.class.role_behavior_names.fetch(role) { RoleName.new(role) }
       end
 
       def role_module_basename(mod)
@@ -308,7 +310,12 @@ module Surrounded
       def to_str
         @string
       end
-      alias_method :to_s, :to_str
+
+      # Role names are shared by every object of a context class, so changing
+      # this string may not change the name.
+      def to_s
+        @string.dup
+      end
 
       def to_sym
         @string.to_sym
