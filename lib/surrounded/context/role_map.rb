@@ -6,16 +6,16 @@ module Surrounded
       extend Forwardable
 
       class << self
-        # Get the role map container and provide an alternative if desired
+        # Build a role map class which stores its roles in the given container class.
         # Ex: RoleMap.from_base(SomeCustomContainer)
         def from_base(klass = ::Triad)
-          unless const_defined?(:Container)
-            role_mapper = Class.new(self)
-            role_mapper.container_class = (klass)
-            Surrounded::Exceptions.define(role_mapper, exceptions: :ItemNotPresent, namespace: klass)
-            const_set(:Container, role_mapper)
+          Class.new(self).tap do |role_mapper|
+            # Name the class to make debugging easier. Ruby 3.2 and earlier can't.
+            if role_mapper.respond_to?(:set_temporary_name)
+              role_mapper.set_temporary_name("#{self}::Container(#{klass})")
+            end
+            role_mapper.container_class = klass
           end
-          const_get(:Container)
         end
 
         attr_writer :container_class
