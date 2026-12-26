@@ -14,12 +14,12 @@ module Surrounded
           # For each method in the module, directly forward to the wrapped object to
           # circumvent method_missing
           mod.instance_methods(false).each do |meth|
-            klass.class_eval <<~MOD, __FILE__, __LINE__ + 1
-              def #{meth}(...)
-                @#{meth}_method ||= __behaviors__.instance_method(:#{meth}).bind(@object)
-                @#{meth}_method.call(...)
-              end
-            MOD
+            behavior = mod.instance_method(meth)
+            # A block accepts any method name, such as open? or +, where
+            # evaluating a string would not.
+            klass.send(:define_method, meth) do |*args, **kwargs, &block|
+              behavior.bind_call(@object, *args, **kwargs, &block)
+            end
           end
           klass
         end
@@ -50,8 +50,17 @@ module Surrounded
         end
         self
       end
-      # These only differ in the message they send
-      alias_method :remove_context, :store_context
+
+      # Remove the context from the wrapped object if it can do so. This may not
+      # be an alias of store_context because __method__ is the original name.
+      def remove_context(&block)
+        if @object.respond_to?(__method__, true)
+          @object.send(__method__, &block)
+        else
+          super
+        end
+        self
+      end
 
       def initialize(object)
         @object = object
