@@ -95,7 +95,7 @@ module Surrounded
       # is allowed to inquire about the roles.
       def role?(name, &block)
         return false unless role_map.role?(name)
-        accessor = block.binding.eval("self")
+        accessor = block.binding.receiver
         role_map.role_player?(accessor) && role_map.current_player(name)
       end
 

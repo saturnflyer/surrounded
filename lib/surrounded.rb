@@ -12,13 +12,13 @@ module Surrounded
   private
 
   def store_context(&block)
-    accessor = block.binding.eval("self")
+    accessor = block.binding.receiver
     surroundings.unshift(accessor)
     self
   end
 
   def remove_context(&block)
-    accessor = block.binding.eval("self")
+    accessor = block.binding.receiver
     surroundings.shift if surroundings.include?(accessor)
     self
   end
