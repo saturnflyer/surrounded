@@ -955,19 +955,44 @@ A `leftover` is a role method which a player still answers after the trigger is 
 
 The dependencies are minimal. The plan is to keep it that way but allow you to configure things as you need. The [Triad](http://github.com/saturnflyer/triad) project was written specifically to manage the mapping of roles and objects to the modules which contain the behaviors. It is used in Surrounded to keep track of role player, roles, and role constant names but it is not a hard requirement. You may implement your own but presently you'll need to dive into the implementation to fully understand how. Future updates may provide better support and guidance.
 
-If you want to override the class used for mapping roles to behaviors, override the `role_map` method.
+If you want to use your own class to store the roles, override the `role_map` method.
 
 ```ruby
 class MyContext
   extend Surrounded::Context
 
+  SpecialRoleMap = Surrounded::Context::RoleMap.from_base(MySpecialDataContainer)
+
+  initialize :user, :other_user
+
+  private
+
   def role_map
-    @container ||= role_mapper_class.new(base: MySpecialDataContainer)
+    @container ||= SpecialRoleMap.new
   end
 end
 ```
 
-The class you provide will be initialized with `new` and is expected to implement the methods: `:update`, `:each`, `:values`, and `:keys`.
+This is a method on your context object, so each object may choose the role map it needs. To choose based on the role players, read them from `@initializer_arguments`, such as `@initializer_arguments[:user]`. Calling `user` or `initializer_arguments` here would never finish, because those methods use the role map. `RoleMap.from_base` creates a new class every time you call it, so keep the result in a constant.
+
+If every object should use the same container, set it for the class with `role_mapper_class` instead. Subclasses of your context do not inherit this setting.
+
+```ruby
+class MyContext
+  extend Surrounded::Context
+
+  role_mapper_class base: MySpecialDataContainer
+
+  initialize :user, :other_user
+end
+```
+
+The container class you provide will be initialized with `new` and is expected to implement these methods:
+
+- `update(role, behavior_name, object)` stores the object and the name of its behavior for the role.
+- `each` yields the role, the behavior name, and the object for each role.
+- `values` returns all of the objects or, when given a role, an array with the object for that role.
+- `keys` returns the names of the roles.
 
 If you're using [Casting](http://github.com/saturnflyer/casting), for example, Surrounded will attempt to use that before extending an object, but it will still work without it.
 
