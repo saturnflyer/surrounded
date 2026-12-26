@@ -610,6 +610,12 @@ class MoneyTransfer
 end
 ```
 
+### Contexts should not use inheritance
+
+Contexts are individual objects. Each one describes a single interaction with its own roles and triggers, so don't create a context by inheriting from another. Write a separate context class for each interaction instead.
+
+Role behaviors are not inherited. A subclass will have the triggers of its parent, but calling a role method from one of them raises a `NoMethodError` unless the subclass defines the role itself.
+
 ## Working with collections
 
 If you want to use an Array of objects (for example) as a role player in your context,
@@ -973,9 +979,9 @@ class MyContext
 end
 ```
 
-This is a method on your context object, so each object may choose the role map it needs. To choose based on the role players, read them from `@initializer_arguments`, such as `@initializer_arguments[:user]`. Calling `user` or `initializer_arguments` here would never finish, because those methods use the role map. `RoleMap.from_base` creates a new class every time you call it, so keep the result in a constant.
+This is a method on your context object, so each object may choose the role map it needs. To choose based on the role players, read them from `initializer_arguments`, such as `initializer_arguments[:user]`. Calling `user` here would never finish, because role methods use the role map. `RoleMap.from_base` creates a new class every time you call it, so keep the result in a constant.
 
-If every object should use the same container, set it for the class with `role_mapper_class` instead. Subclasses of your context do not inherit this setting.
+If every object should use the same container, set it for the class with `role_mapper_class` instead.
 
 ```ruby
 class MyContext
