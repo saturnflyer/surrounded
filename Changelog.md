@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## [1.2.1] - Unreleased
+
 ## [1.2.0] - 2026-12-26
 
 ### Added
@@ -31,9 +33,3 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 - Contexts use the container or role map given to role_mapper_class even when other contexts already use the default. (907d854)
 - Role map containers do not need to define ItemNotPresent. (907d854)
 - Contexts may use initializer_arguments in their own role_map method. (22b1cfd)
-
-## [1.1.2] - 2026-06-24
-
-### Fixed
-
-- Roles applied through a wrapper, such as an interface, can reach the other roles in their context. (c1d41a6)
