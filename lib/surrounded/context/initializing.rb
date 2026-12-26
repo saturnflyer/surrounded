@@ -21,6 +21,12 @@ module Surrounded
         @initializer_block
       end
 
+      # The behavior names of the roles given to initialize. These are the same
+      # for every context object, so they are only created once.
+      def role_behavior_names
+        @role_behavior_names || {}
+      end
+
       def apply_initializer_block(instance)
         instance.instance_eval(&initializer_block) if initializer_block
       end
@@ -28,6 +34,7 @@ module Surrounded
       def default_initializer(params, setup_args, &block)
         private_attr_reader(*setup_args)
         @initializer_block = block
+        @role_behavior_names = setup_args.to_h { |role| [role, RoleName.new(role)] }.freeze
         mod = Module.new
         line = __LINE__; mod.class_eval %{
           def initialize(#{params})
