@@ -21,15 +21,22 @@ module Surrounded
         attr_writer :container_class
       end
 
-      def_delegators :container, :update, :each, :values, :keys
+      def_delegators :container, :each, :values, :keys
 
       def container
         @container ||= self.class.instance_variable_get(:@container_class).new
       end
 
+      # Assign an object to a role in the container. The object is also kept
+      # here by role because a container may index its values by equality, where
+      # role players which are equal to each other look like a single object.
+      def update(role, behavior_name, object)
+        container.update(role, behavior_name, object).tap { assigned[role] = object }
+      end
+
       # Check if a role exists in the map
       def role?(role)
-        keys.include?(role)
+        assigned.key?(role)
       end
 
       # Record the behaviored player applied to a role for the duration of a
@@ -53,16 +60,21 @@ module Surrounded
       # Check if an object is playing a role in this map, by identity — whether
       # it is the assigned domain object or the applied player wrapping it.
       def role_player?(object)
-        values.any? { |player| player.equal?(object) } ||
-          applied.values.any? { |player| player.equal?(object) }
+        assigned.each_value { |player| return true if player.equal?(object) }
+        applied.each_value { |player| return true if player.equal?(object) }
+        false
       end
 
       # Get the domain object assigned to the given role
       def assigned_player(role)
-        values(role).first
+        assigned.fetch(role) { values(role).first }
       end
 
       private
+
+      def assigned
+        @assigned ||= {}
+      end
 
       def applied
         @applied ||= {}
