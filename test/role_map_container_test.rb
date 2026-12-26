@@ -97,7 +97,7 @@ describe Surrounded::Context, "role map containers" do
     choosing_class = context_class
     choosing_class.class_eval do
       define_method(:role_map) do
-        @container ||= ((@initializer_arguments[:user].name == "Jim") ? hash_role_map : special_role_map).new
+        @container ||= ((initializer_arguments[:user].name == "Jim") ? hash_role_map : special_role_map).new
       end
       private :role_map
     end
@@ -114,6 +114,20 @@ describe Surrounded::Context, "role map containers" do
 
     expect(container_of(jim)).must_be_instance_of SpecialTriad
     expect(jim.greeting).must_equal "Hello, Jim"
+  end
+
+  it "does not build the default role map when a context object has its own" do
+    hash_role_map = Surrounded::Context::RoleMap.from_base(HashContainer)
+    own_class = context_class
+    own_class.class_eval do
+      define_method(:role_map) { @container ||= hash_role_map.new }
+      define_method(:role_mapper_class) { raise "built the default role map" }
+      private :role_map, :role_mapper_class
+    end
+
+    context = own_class.new(user: User.new("Jim"), other_user: User.new("Amy"))
+
+    expect(context.greeting).must_equal "Hello, Amy"
   end
 
   it "is named in the role map class" do

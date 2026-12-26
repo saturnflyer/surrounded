@@ -31,7 +31,6 @@ module Surrounded
         mod = Module.new
         line = __LINE__; mod.class_eval %{
           def initialize(#{params})
-            @role_map = role_mapper_class.new
             @initializer_arguments = Hash[#{setup_args}.zip([#{setup_args.join(",")}])]
             map_roles(@initializer_arguments)
             self.class.apply_initializer_block(self)
@@ -40,7 +39,10 @@ module Surrounded
         const_set(:ContextInitializer, mod)
         include mod
 
-        private_attr_reader :initializer_arguments
+        # This is not a role, so it must not use the role map to find its value.
+        # A context may need the arguments to choose a role map.
+        attr_reader :initializer_arguments
+        private :initializer_arguments
       end
     end
   end
