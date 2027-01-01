@@ -59,14 +59,18 @@ module Surrounded
     end
 
     # Run triggers as refined procs, so role methods are never added to the role
-    # players. Use this before defining roles and triggers. Requires Ruby 4.1.
-    def refined_triggers
+    # players. Use this before defining triggers. Requires Ruby 4.1.
+    #
+    # Public methods defined in a block given to this become triggers, and
+    # private methods are helpers for them. This may be used more than once.
+    def refined_triggers(&block)
       unless Proc.method_defined?(:refined)
         raise NotImplementedError, "refined_triggers needs Proc#refined from Ruby 4.1. This is Ruby #{RUBY_VERSION}."
       end
 
       require "surrounded/refined_triggers"
-      extend(::Surrounded::RefinedTriggers)
+      extend(::Surrounded::RefinedTriggers) unless singleton_class.include?(::Surrounded::RefinedTriggers)
+      define_refined_triggers(&block) if block
     end
 
     # Automatically create class methods for each trigger method.

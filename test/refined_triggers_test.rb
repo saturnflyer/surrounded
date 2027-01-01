@@ -76,7 +76,7 @@ if Proc.method_defined?(:refined)
     def plain_helper = source.label
     trigger(:uses_plain_helper) { plain_helper }
 
-    refinement_triggers do
+    refined_triggers do
       def move(amount, times: 1)
         return :nothing if amount.zero?
         times.times { source.send_money(amount) }
@@ -161,7 +161,7 @@ if Proc.method_defined?(:refined)
       expect(transfer.source_label).must_equal "from"
     end
 
-    it "defines real methods with refinement_triggers" do
+    it "defines real methods with a block" do
       expect(transfer.move(0)).must_equal :nothing
       expect(transfer.move(1, times: 2)).must_equal "to"
       expect(transfer.move(1) { |label| label.upcase }).must_equal "FROM"
@@ -206,11 +206,57 @@ if Proc.method_defined?(:refined)
         initialize :one
         role(:one) { def spend = self.balance -= 1 }
         trigger(:run) { one.spend }
-        refinement_triggers { def walk = one.spend }
+        refined_triggers { def walk = one.spend }
       }
       expect(context.run(one: a)).must_be_instance_of context
       expect(context.walk(one: a)).must_be_instance_of context
       expect(a.balance).must_equal 98
+    end
+
+    it "may be used once, with a block, after the roles" do
+      context = Class.new {
+        extend Surrounded::Context
+
+        initialize :one
+        role(:one) { def spend = self.balance -= 1 }
+        refined_triggers { def run = one.spend }
+        trigger(:again) { one.spend }
+      }
+      a.freeze
+      expect { context.new(one: a).run }.must_raise FrozenError
+      expect(context.new(one: b).run).must_equal(-1)
+      expect(context.new(one: b).again).must_equal(-2)
+      expect(b.singleton_class.ancestors - RefinedAccount.ancestors).must_equal [b.singleton_class]
+    end
+
+    it "accepts a role without a block" do
+      context = Class.new {
+        extend Surrounded::Context
+
+        refined_triggers
+        initialize :one
+        role(:one)
+        trigger(:run) { one.name }
+      }
+      expect(context.new(one: a.freeze).run).must_equal "a"
+    end
+
+    it "refuses to start after a trigger or disallow block" do
+      [
+        -> { trigger(:run) { one } },
+        -> {
+          protect_triggers
+          disallow(:run) { true }
+        }
+      ].each do |earlier|
+        context = Class.new {
+          extend Surrounded::Context
+
+          initialize :one
+        }
+        context.class_exec(&earlier)
+        expect { context.send(:refined_triggers) }.must_raise ArgumentError
+      end
     end
 
     it "keeps its own methods private" do
