@@ -58,6 +58,17 @@ module Surrounded
       extend(::Surrounded::AccessControl)
     end
 
+    # Run triggers as refined procs, so role methods are never added to the role
+    # players. Use this before defining roles and triggers. Requires Ruby 4.1.
+    def refined_triggers
+      unless Proc.method_defined?(:refined)
+        raise NotImplementedError, "refined_triggers needs Proc#refined from Ruby 4.1. This is Ruby #{RUBY_VERSION}."
+      end
+
+      require "surrounded/refined_triggers"
+      extend(::Surrounded::RefinedTriggers)
+    end
+
     # Automatically create class methods for each trigger method.
     def shortcut_triggers
       extend(::Surrounded::Shortcuts)
