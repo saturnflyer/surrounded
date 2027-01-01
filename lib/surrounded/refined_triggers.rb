@@ -27,9 +27,9 @@ module Surrounded
     # proc. That is why it can't take a block, and must use next and not return.
     def trigger(*names, &block)
       if block.nil?
-        raise ArgumentError, "a method can't be refined after it is defined; define #{names.join(", ")} inside `refinement do`"
+        raise ArgumentError, "a method can't be refined after it is defined; define #{names.join(", ")} inside `refinement_triggers do`"
       elsif block.parameters.any? { |type, _| type == :block }
-        raise ArgumentError, "a refined trigger block can't take a block; define #{names.first} inside `refinement do`"
+        raise ArgumentError, "a refined trigger block can't take a block; define #{names.first} inside `refinement_triggers do`"
       end
 
       super { |*args, **kwargs| instance_exec(*args, **kwargs, &refined_cast.refine(block)) }
@@ -41,7 +41,7 @@ module Surrounded
     #
     # The block is evaluated now to find the names, and again for each new
     # combination of player classes, so it should only define methods.
-    def refinement(&block)
+    def refinement_triggers(&block)
       names = Module.new(&block)
       define = ->(name) {
         ->(*args, **kwargs, &blk) { refined_cast.methods_in(block).instance_method(name).bind_call(self, *args, **kwargs, &blk) }

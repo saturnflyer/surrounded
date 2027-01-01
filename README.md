@@ -552,7 +552,7 @@ class MoneyTransfer
     source.send_money(amount)
   end
 
-  refinement do
+  refinement_triggers do
     def transfer_all(amounts)
       return if amounts.empty?
       amounts.each { |amount| source.send_money(amount) }
@@ -565,8 +565,8 @@ Use `refined_triggers` before you define roles and triggers. Roles made with `wr
 
 Some things are different:
 
-- A `trigger` block must use `next` and not `return`, may not take a block, and doesn't check the number of its arguments. Methods defined inside `refinement` don't have these limits. The public ones become triggers and the private ones are their helpers.
-- You can't turn an existing method into a trigger with `trigger :name`. Define it inside `refinement`.
+- A `trigger` block must use `next` and not `return`, may not take a block, and doesn't check the number of its arguments. Methods defined inside `refinement_triggers` don't have these limits. The public ones become triggers and the private ones are their helpers.
+- You can't turn an existing method into a trigger with `trigger :name`. Define it inside `refinement_triggers`.
 - Other methods of the context can't use role methods.
 - A role method which uses `super` can't also call itself.
 - Threads and fibers started before the trigger can't use role methods.
