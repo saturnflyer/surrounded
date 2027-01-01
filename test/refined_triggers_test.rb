@@ -79,7 +79,7 @@ if Proc.method_defined?(:refined)
     def plain_helper = source.label
     trigger(:uses_plain_helper) { plain_helper }
 
-    refinement do
+    refinement_triggers do
       def move(amount, times: 1)
         return :nothing if amount.zero?
         times.times { source.send_money(amount) }
@@ -163,7 +163,7 @@ if Proc.method_defined?(:refined)
       expect(transfer.source_label).must_equal "from"
     end
 
-    it "defines real methods in a refinement" do
+    it "defines real methods with refinement_triggers" do
       expect(transfer.move(0)).must_equal :nothing
       expect(transfer.move(1, times: 2)).must_equal "to"
       expect(transfer.move(1) { |label| label.upcase }).must_equal "FROM"
@@ -245,7 +245,7 @@ if Proc.method_defined?(:refined)
         initialize :one
         role(:one) { def spend = self.balance -= 1 }
         trigger(:run) { one.spend }
-        refinement { def walk = one.spend }
+        refinement_triggers { def walk = one.spend }
       }
       expect(context.run(one: a)).must_be_instance_of context
       expect(context.walk(one: a)).must_be_instance_of context
