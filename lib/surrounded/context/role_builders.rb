@@ -15,6 +15,7 @@ module Surrounded
           mod_name = RoleName(name)
           mod = Module.new(&block).send(:include, ::Surrounded)
           private_const_set(mod_name, mod)
+          role_blocks[mod_name.to_s] ||= block || proc {}
         else
           meth = method(type)
           meth.call(name, &block)
@@ -59,6 +60,11 @@ module Surrounded
       end
 
       private
+
+      # The blocks of roles which are modules, for evaluating them another way.
+      def role_blocks
+        @role_blocks ||= {}
+      end
 
       def RoleName(text, suffix = nil)
         RoleName.new(text, suffix)

@@ -524,6 +524,56 @@ That's it.
 
 With that change, any trigger you define will execute the block you provide and return `self`, being the instance of the context.
 
+## Refining role players
+
+With Ruby 4.1 or later, triggers may run with your role methods as refinements. No role methods are added to the role players, and they don't need to include `Surrounded` for their role methods to use other roles.
+
+```ruby
+class MoneyTransfer
+  extend Surrounded::Context
+  refined_triggers
+
+  initialize :source, :destination
+
+  role :source do
+    def send_money(amount)
+      self.balance -= amount
+      destination.receive(amount)
+    end
+  end
+
+  role :destination do
+    def receive(amount)
+      self.balance += amount
+    end
+  end
+
+  trigger :transfer do |amount|
+    source.send_money(amount)
+  end
+
+  refined_triggers do
+    def transfer_all(amounts)
+      return if amounts.empty?
+      amounts.each { |amount| source.send_money(amount) }
+    end
+  end
+end
+```
+
+Use `refined_triggers` before you define triggers or `disallow` blocks. It may be used more than once: on its own at the top of the context, and with a block wherever you want to define methods. Public methods in the block become triggers and private ones are their helpers. If every trigger is in the block, that one use is enough.
+
+Roles made with `wrap`, `delegate_class`, or `interface` work as they always do.
+
+Some things are different:
+
+- A `trigger` block must use `next` and not `return`, may not take a block, and doesn't check the number of its arguments. Methods defined in a `refined_triggers` block don't have these limits.
+- You can't turn an existing method into a trigger with `trigger :name`. Define it in a `refined_triggers` block.
+- Other methods of the context can't use role methods.
+- A role method which uses `super` can't also call itself.
+- Threads and fibers started before the trigger can't use role methods.
+- `Surrounded::Visualization.record` doesn't see the role methods which are called.
+
 ## Where roles exist
 
 By using `Surrounded::Context` you are declaring a relationship between the objects inside playing your defined roles.
@@ -831,6 +881,11 @@ class ActiviatingAccount
   # Set triggers to always return the context object
   # so you can enforce East-oriented style or Tell, Don't Ask
   east_oriented_triggers
+
+  # Run triggers with role methods as refinements. Requires Ruby 4.1.
+  # Use this before defining triggers. Methods defined in a block given to it
+  # become triggers.
+  refined_triggers
 
   # Forward context instance methods as triggers to role players
   forward_trigger :role_name, :method_name
