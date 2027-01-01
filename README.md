@@ -552,7 +552,7 @@ class MoneyTransfer
     source.send_money(amount)
   end
 
-  refinement_triggers do
+  refined_triggers do
     def transfer_all(amounts)
       return if amounts.empty?
       amounts.each { |amount| source.send_money(amount) }
@@ -561,12 +561,14 @@ class MoneyTransfer
 end
 ```
 
-Use `refined_triggers` before you define roles and triggers. Roles made with `wrap`, `delegate_class`, or `interface` work as they always do.
+Use `refined_triggers` before you define triggers or `disallow` blocks. It may be used more than once: on its own at the top of the context, and with a block wherever you want to define methods. Public methods in the block become triggers and private ones are their helpers. If every trigger is in the block, that one use is enough.
+
+Roles made with `wrap`, `delegate_class`, or `interface` work as they always do.
 
 Some things are different:
 
-- A `trigger` block must use `next` and not `return`, may not take a block, and doesn't check the number of its arguments. Methods defined inside `refinement_triggers` don't have these limits. The public ones become triggers and the private ones are their helpers.
-- You can't turn an existing method into a trigger with `trigger :name`. Define it inside `refinement_triggers`.
+- A `trigger` block must use `next` and not `return`, may not take a block, and doesn't check the number of its arguments. Methods defined in a `refined_triggers` block don't have these limits.
+- You can't turn an existing method into a trigger with `trigger :name`. Define it in a `refined_triggers` block.
 - Other methods of the context can't use role methods.
 - A role player with role methods can't be saved with `Marshal` after a trigger runs, even when the trigger has finished.
 - After a trigger, a role player's `singleton_methods` may list role methods which have the same name as one of its own methods. Calling them still runs its own.
@@ -882,7 +884,8 @@ class ActiviatingAccount
   east_oriented_triggers
 
   # Run triggers with role methods as refinements. Requires Ruby 4.1.
-  # Use this before defining roles and triggers.
+  # Use this before defining triggers. Methods defined in a block given to it
+  # become triggers.
   refined_triggers
 
   # Forward context instance methods as triggers to role players

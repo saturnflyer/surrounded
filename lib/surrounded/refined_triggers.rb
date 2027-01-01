@@ -12,26 +12,29 @@ module Surrounded
   # Ruby leaves a mark in a refined singleton class. Marshal can't dump a player
   # after it has been refined, and nothing can undo that.
   module RefinedTriggers
+    # Triggers and disallow blocks which already exist can't be refined, and
+    # would not find the role methods.
+    def self.extend_object(base)
+      if base.triggers.any? || base.instance_methods.any? { |name| name.match?(/\Adisallow_.+\?\z/) }
+        raise ArgumentError, "use refined_triggers before defining triggers or disallow blocks"
+      end
+
+      super
+    end
+
     def self.extended(base)
       base.include(InstanceMethods)
       # protect_triggers may be used before or after refined_triggers.
       base.extend(Guards) if base.singleton_class.include?(::Surrounded::AccessControl)
     end
 
-    # Role methods written as modules become refinements. Other types of role
-    # (wrap, delegate_class, interface) are left to Surrounded.
-    def role(name, type = default_role_type, &block)
-      super.tap { refined_roles[Surrounded::Context::RoleName.new(name).to_s] = block if type == :module }
-    end
-    alias_method :role_methods, :role
-
     # The block is run with instance_exec because define_method refuses a refined
     # proc. That is why it can't take a block, and must use next and not return.
     def trigger(*names, &block)
       if block.nil?
-        raise ArgumentError, "a method can't be refined after it is defined; define #{names.join(", ")} inside `refinement_triggers do`"
+        raise ArgumentError, "a method can't be refined after it is defined; define #{names.join(", ")} inside `refined_triggers do`"
       elsif block.parameters.any? { |type, _| type == :block }
-        raise ArgumentError, "a refined trigger block can't take a block; define #{names.first} inside `refinement_triggers do`"
+        raise ArgumentError, "a refined trigger block can't take a block; define #{names.first} inside `refined_triggers do`"
       end
 
       super { |*args, **kwargs| instance_exec(*args, **kwargs, &refined_cast.refine(block)) }
@@ -43,7 +46,7 @@ module Surrounded
     #
     # The block is evaluated now to find the names, and again for each
     # context object, so it should only define methods.
-    def refinement_triggers(&block)
+    def define_refined_triggers(&block)
       names = Module.new(&block)
       define = ->(name) {
         ->(*args, **kwargs, &blk) { refined_cast.methods_in(block).instance_method(name).bind_call(self, *args, **kwargs, &blk) }
@@ -58,6 +61,7 @@ module Surrounded
         store_trigger(name)
       end
     end
+    private :define_refined_triggers
 
     SEND = proc { |player, message, args, kwargs, block| player.public_send(message, *args, **kwargs, &block) }
 
@@ -89,8 +93,10 @@ module Surrounded
       alias_method :guard, :disallow
     end
 
+    # Roles written as modules become refinements. Other types of role (wrap,
+    # delegate_class, interface) are left to Surrounded.
     def refined_roles
-      @refined_roles ||= {}
+      role_blocks
     end
 
     module InstanceMethods
